@@ -312,6 +312,25 @@ public class GetUserMediaImpl {
                     }
                 }
             }
+
+            // CamBridge patch (R-1): an OEM can hide the ultra-wide / telephoto
+            // from getCameraIdList(), so a probed id never appears in
+            // deviceNames — yet Camera2 still opens it by id. If the requested
+            // sourceId was not advertised, open it directly before falling back.
+            boolean advertised = false;
+            for (String name : deviceNames) {
+                if (name.equals(sourceId)) {
+                    advertised = true;
+                    break;
+                }
+            }
+            if (!advertised) {
+                videoCapturer = enumerator.createCapturer(sourceId, cameraEventsHandler);
+                if (videoCapturer != null) {
+                    Log.d(TAG, "create probed (unadvertised) camera " + sourceId + " succeeded");
+                    return new Pair<>(sourceId, videoCapturer);
+                }
+            }
         }
 
         // otherwise, use facing mode
