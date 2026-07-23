@@ -58,6 +58,7 @@ import org.webrtc.Camera1Enumerator;
 import org.webrtc.Camera1Helper;
 import org.webrtc.Camera2Capturer;
 import org.webrtc.Camera2Enumerator;
+import org.webrtc.ProbingCamera2Enumerator;
 import org.webrtc.Camera2Helper;
 import org.webrtc.CameraEnumerator;
 import org.webrtc.CameraVideoCapturer;
@@ -310,25 +311,6 @@ public class GetUserMediaImpl {
                         Log.d(TAG, "create user specified camera " + name + " failed");
                         break; // fallback to facing mode
                     }
-                }
-            }
-
-            // CamBridge patch (R-1): an OEM can hide the ultra-wide / telephoto
-            // from getCameraIdList(), so a probed id never appears in
-            // deviceNames — yet Camera2 still opens it by id. If the requested
-            // sourceId was not advertised, open it directly before falling back.
-            boolean advertised = false;
-            for (String name : deviceNames) {
-                if (name.equals(sourceId)) {
-                    advertised = true;
-                    break;
-                }
-            }
-            if (!advertised) {
-                videoCapturer = enumerator.createCapturer(sourceId, cameraEventsHandler);
-                if (videoCapturer != null) {
-                    Log.d(TAG, "create probed (unadvertised) camera " + sourceId + " succeeded");
-                    return new Pair<>(sourceId, videoCapturer);
                 }
             }
         }
@@ -757,7 +739,9 @@ public class GetUserMediaImpl {
 
         if (Camera2Enumerator.isSupported(applicationContext)) {
             Log.d(TAG, "Creating video capturer using Camera2 API.");
-            cameraEnumerator = new Camera2Enumerator(applicationContext);
+            // CamBridge: a probing enumerator that also advertises OEM-hidden
+            // camera ids (ultra-wide/telephoto) so they can be streamed (R-1).
+            cameraEnumerator = new ProbingCamera2Enumerator(applicationContext);
         } else {
             Log.d(TAG, "Creating video capturer using Camera1 API.");
             cameraEnumerator = new Camera1Enumerator(false);
@@ -1090,7 +1074,9 @@ public class GetUserMediaImpl {
 
         if (Camera2Enumerator.isSupported(applicationContext)) {
             Log.d(TAG, "Creating video capturer using Camera2 API.");
-            cameraEnumerator = new Camera2Enumerator(applicationContext);
+            // CamBridge: a probing enumerator that also advertises OEM-hidden
+            // camera ids (ultra-wide/telephoto) so they can be streamed (R-1).
+            cameraEnumerator = new ProbingCamera2Enumerator(applicationContext);
         } else {
             Log.d(TAG, "Creating video capturer using Camera1 API.");
             cameraEnumerator = new Camera1Enumerator(false);
